@@ -1,29 +1,242 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="light">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>TO-DO</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#6366f1">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="description" content="A daily habit & to-do tracker with automatic midnight refresh and cross-device GitHub Gist sync.">
+    <title>Daily To-Do Tracker</title>
+    <link rel="icon" type="image/png" href="images/icon.png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
+    <div class="ambient-bg" aria-hidden="true">
+        <div class="blob blob-1"></div>
+        <div class="blob blob-2"></div>
+    </div>
 
-    <div class="container">
-        <div class="todo">
-            <h2>To-Do List <img src="images/icon.png" alt="Icon"></h2>
+    <main class="app-shell">
+        <section class="todo-card" aria-label="Daily To-Do Tracker">
+            <!-- Header -->
+            <header class="app-header">
+                <div class="brand-group">
+                    <div class="brand-logo">
+                        <img src="images/icon.png" alt="To-Do icon">
+                    </div>
+                    <div>
+                        <h1>Daily To-Do</h1>
+                        <p class="date-subtitle" id="date-display">Today</p>
+                    </div>
+                </div>
 
-            <div class="row">
-                <input type="text" id="input-box" placeholder="Add your task">
-                <button onclick="addTask()">Add</button>
+                <div class="header-actions">
+                    <button type="button" class="sync-pill" id="sync-status-btn" title="Configure cross-device sync">
+                        <span class="sync-dot" id="sync-dot"></span>
+                        <span class="sync-label" id="sync-label">Local Only</span>
+                    </button>
+
+                    <button type="button" class="icon-btn" id="sync-now-btn" title="Sync now" aria-label="Sync now" hidden>
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
+                            <path d="M3 3v5h5"/>
+                            <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/>
+                            <path d="M16 16h5v5"/>
+                        </svg>
+                    </button>
+
+                    <button type="button" class="icon-btn" id="theme-toggle-btn" title="Toggle light or dark theme" aria-label="Toggle theme">
+                        <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <circle cx="12" cy="12" r="4"/>
+                            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>
+                        </svg>
+                        <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>
+                        </svg>
+                    </button>
+                </div>
+            </header>
+
+            <!-- Daily Progress & Consistency -->
+            <section class="progress-panel" aria-label="Today's progress">
+                <div class="progress-ring-wrap">
+                    <svg class="progress-ring" viewBox="0 0 72 72" aria-hidden="true">
+                        <circle class="ring-track" cx="36" cy="36" r="30"/>
+                        <circle class="ring-fill" id="progress-ring-circle" cx="36" cy="36" r="30"/>
+                    </svg>
+                    <span class="progress-percent" id="progress-percent">0%</span>
+                </div>
+
+                <div class="progress-info">
+                    <div class="progress-headline">
+                        <h2 id="progress-title">Ready for today</h2>
+                        <span class="refresh-badge" id="refresh-countdown" title="Daily tasks uncheck automatically every new day">
+                            ↻ Daily refresh
+                        </span>
+                    </div>
+                    <p class="progress-sub" id="progress-sub">0 of 0 daily tasks completed</p>
+                    <div class="week-strip" id="week-strip" aria-label="Last 7 days completion"></div>
+                </div>
+            </section>
+
+            <!-- Add Task Form -->
+            <form class="add-form" id="add-form" novalidate>
+                <div class="input-group" id="input-group">
+                    <input
+                        type="text"
+                        id="input-box"
+                        placeholder="Add a daily habit or task..."
+                        maxlength="180"
+                        autocomplete="off"
+                        aria-label="Task description"
+                    >
+                    <div class="mode-toggle" role="group" aria-label="Task frequency">
+                        <button type="button" class="mode-btn active" data-mode="daily" title="Resets automatically every morning">
+                            ↻ Daily
+                        </button>
+                        <button type="button" class="mode-btn" data-mode="once" title="Stays until you complete and clear it">
+                            1× Once
+                        </button>
+                    </div>
+                </div>
+                <button type="submit" class="add-btn" id="add-btn">
+                    <span>Add</span>
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M12 5v14M5 12h14"/>
+                    </svg>
+                </button>
+            </form>
+            <p class="form-feedback" id="form-feedback" role="alert" aria-live="polite"></p>
+
+            <!-- Filter Tabs -->
+            <div class="toolbar">
+                <div class="filter-tabs" role="tablist" aria-label="Filter tasks">
+                    <button type="button" class="filter-tab active" data-filter="all" role="tab" aria-selected="true">
+                        All <span class="tab-count" id="count-all">0</span>
+                    </button>
+                    <button type="button" class="filter-tab" data-filter="daily" role="tab" aria-selected="false">
+                        Daily <span class="tab-count" id="count-daily">0</span>
+                    </button>
+                    <button type="button" class="filter-tab" data-filter="once" role="tab" aria-selected="false">
+                        One-time <span class="tab-count" id="count-once">0</span>
+                    </button>
+                    <button type="button" class="filter-tab" data-filter="remaining" role="tab" aria-selected="false">
+                        Remaining <span class="tab-count" id="count-remaining">0</span>
+                    </button>
+                </div>
             </div>
 
-            <ul id="list-container">
+            <!-- Task List -->
+            <ul id="list-container" class="task-list" aria-live="polite"></ul>
 
-            </ul>
+            <!-- Empty State -->
+            <div class="empty-state" id="empty-state" hidden>
+                <div class="empty-illustration" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M9 11l3 3L22 4"/>
+                        <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>
+                    </svg>
+                </div>
+                <h3 id="empty-title">No tasks yet</h3>
+                <p id="empty-desc">Add your everyday routines once and track them every day automatically.</p>
+            </div>
+
+            <!-- Footer Utilities -->
+            <footer class="card-footer" id="card-footer">
+                <button type="button" class="text-btn" id="reset-today-btn" title="Uncheck all daily tasks for today">
+                    ↻ Reset Today's Daily Tasks
+                </button>
+                <button type="button" class="text-btn danger-hover" id="clear-once-btn" hidden>
+                    Clear Completed One-time
+                </button>
+            </footer>
+        </section>
+    </main>
+
+    <!-- GitHub Gist Sync Modal -->
+    <div class="modal-backdrop" id="sync-modal" role="dialog" aria-modal="true" aria-labelledby="sync-modal-title" hidden>
+        <div class="modal-card">
+            <div class="modal-header">
+                <div>
+                    <h2 id="sync-modal-title">Sync Laptop & Mobile</h2>
+                    <p class="modal-sub">Keep the exact same tasks across all your devices via a private GitHub Gist.</p>
+                </div>
+                <button type="button" class="icon-btn" id="close-sync-modal" aria-label="Close sync dialog">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M18 6 6 18M6 6l12 12"/>
+                    </svg>
+                </button>
+            </div>
+
+            <!-- Connected User Banner -->
+            <div class="connected-banner" id="connected-banner" hidden>
+                <img id="gh-avatar" src="" alt="" class="gh-avatar">
+                <div class="connected-meta">
+                    <strong id="gh-username">@user</strong>
+                    <span id="gh-gist-info">Connected to private Gist</span>
+                </div>
+                <span class="connected-badge">Active</span>
+            </div>
+
+            <div class="sync-steps">
+                <p class="steps-heading">Quick 1-minute setup (free with your GitHub account):</p>
+                <ol>
+                    <li>
+                        Create a GitHub token with only the <strong>gist</strong> permission:
+                        <a href="https://github.com/settings/tokens/new?scopes=gist&description=Daily%20To-Do%20Sync" target="_blank" rel="noopener noreferrer">
+                            Generate Gist Token ↗
+                        </a>
+                    </li>
+                    <li>Paste that token below and click <strong>Connect & Sync</strong>.</li>
+                    <li>Open this same website on your phone and paste the <strong>same token</strong> — your tasks will appear automatically!</li>
+                </ol>
+            </div>
+
+            <form id="sync-form" class="sync-form">
+                <label class="field-label" for="gist-token-input">GitHub Personal Access Token</label>
+                <div class="secret-input-wrap">
+                    <input
+                        type="password"
+                        id="gist-token-input"
+                        placeholder="ghp_... or github_pat_..."
+                        autocomplete="off"
+                        spellcheck="false"
+                    >
+                    <button type="button" class="toggle-vis-btn" id="toggle-token-vis" aria-label="Show or hide token">Show</button>
+                </div>
+
+                <details class="advanced-gist">
+                    <summary>Advanced: Use a specific Gist ID (optional)</summary>
+                    <label class="field-label" for="gist-id-input">Gist ID</label>
+                    <input
+                        type="text"
+                        id="gist-id-input"
+                        placeholder="Auto-detected if left blank"
+                        autocomplete="off"
+                        spellcheck="false"
+                    >
+                </details>
+
+                <p class="sync-form-msg" id="sync-form-msg" role="status" aria-live="polite"></p>
+
+                <div class="modal-actions">
+                    <button type="submit" class="primary-btn" id="connect-sync-btn">Connect & Sync</button>
+                    <button type="button" class="secondary-btn" id="disconnect-sync-btn" hidden>Disconnect Device</button>
+                </div>
+            </form>
+
+            <p class="privacy-note">
+                Your token stays solely in this browser's local storage and communicates directly with GitHub's official API. Your sync Gist is created as secret/private.
+            </p>
         </div>
     </div>
 
-    <script src="script.js"></script>
+    <!-- Toast Container -->
+    <div class="toast-container" id="toast-container" aria-live="polite" aria-atomic="true"></div>
 
+    <script src="script.js"></script>
 </body>
 </html>
